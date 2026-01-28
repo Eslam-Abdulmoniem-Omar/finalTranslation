@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { TranslationResult } from '@/hooks/useTranslation';
-import { cn } from '@/lib/utils';
+import { useState, useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TranslationResult } from "@/hooks/useTranslation";
+import { cn } from "@/lib/utils";
 
 interface TranslationToastProps {
   originalText: string;
@@ -22,21 +22,27 @@ export function TranslationToast({
   const [isVisible, setIsVisible] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    return () => {
-      window.electron?.setOverlayInteractive?.(false);
-    };
-  }, []);
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+    setIsVisible(true);
+  }, [result.translation, result.originalPhrase]);
+
+  // Cleanup effect (Electron code removed)
 
   useEffect(() => {
     // Only start auto-dismiss timer when translation has actual content
-    const hasContent = result.translation && result.translation.trim().length > 0;
-    
+    const hasContent =
+      result.translation && result.translation.trim().length > 0;
+
     if (autoDismiss > 0 && !isPaused && hasContent) {
       timerRef.current = setTimeout(() => {
         setIsVisible(false);
-        setTimeout(onClose, 200);
+        closeTimeoutRef.current = setTimeout(onClose, 200);
       }, autoDismiss);
       return () => {
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -46,7 +52,6 @@ export function TranslationToast({
 
   const handleMouseEnter = () => {
     setIsPaused(true);
-    window.electron?.setOverlayInteractive?.(true);
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -55,33 +60,34 @@ export function TranslationToast({
 
   const handleMouseLeave = () => {
     setIsPaused(false);
-    window.electron?.setOverlayInteractive?.(false);
   };
 
   const handleClose = () => {
-    window.electron?.setOverlayInteractive?.(false);
     setIsVisible(false);
-    setTimeout(onClose, 200);
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current);
+    }
+    closeTimeoutRef.current = setTimeout(onClose, 200);
   };
 
   return (
     <div
       className={cn(
-        'fixed bottom-24 right-4 z-[9999]',
-        'transition-all duration-300 ease-out pointer-events-none',
+        "fixed bottom-24 right-4 z-[9999]",
+        "transition-all duration-300 ease-out pointer-events-none",
         isVisible
-          ? 'translate-y-0 opacity-100 scale-100'
-          : 'translate-y-4 opacity-0 scale-95'
+          ? "translate-y-0 opacity-100 scale-100"
+          : "translate-y-4 opacity-0 scale-95",
       )}
     >
       <div
         className={cn(
-          'pointer-events-auto',
-          'bg-white rounded-xl',
-          'border border-[#DADCE0]',
-          'shadow-[0_4px_12px_rgba(0,0,0,0.15)]',
-          'overflow-hidden',
-          'max-w-[460px] w-[90vw]'
+          "pointer-events-auto",
+          "bg-white rounded-xl",
+          "border border-[#DADCE0]",
+          "shadow-[0_4px_12px_rgba(0,0,0,0.15)]",
+          "overflow-hidden",
+          "max-w-[460px] w-[90vw]",
         )}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -92,7 +98,9 @@ export function TranslationToast({
           {result.originalPhrase && (
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-[#5F6368] mb-1">Original</p>
+                <p className="text-xs font-medium text-[#5F6368] mb-1">
+                  Original
+                </p>
                 <p className="text-sm text-[#202124] leading-snug whitespace-pre-wrap break-words">
                   "{result.originalPhrase}"
                 </p>
@@ -125,7 +133,7 @@ export function TranslationToast({
           <div dir="rtl" className="text-right">
             <p className="text-lg font-semibold text-[#202124] leading-relaxed whitespace-pre-wrap break-words">
               {result.translation || (
-                <span className="text-[#5F6368] animate-pulse">מעבד...</span>
+                <span className="text-[#5F6368] animate-pulse">מתרגם...</span>
               )}
             </p>
           </div>

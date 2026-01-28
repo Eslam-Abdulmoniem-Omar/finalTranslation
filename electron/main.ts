@@ -1,6 +1,14 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell } from 'electron';
-import path from 'path';
-import { uIOhook, UiohookKey } from 'uiohook-napi';
+import {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  ipcMain,
+  screen,
+  shell,
+} from "electron";
+import path from "path";
+import { uIOhook, UiohookKey } from "uiohook-napi";
 
 const isDev = !app.isPackaged;
 
@@ -20,11 +28,11 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, "preload.js"),
     },
     frame: false,
     transparent: true,
-    backgroundColor: '#00000000',
+    backgroundColor: "#00000000",
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
@@ -32,21 +40,21 @@ function createWindow() {
   });
 
   // Set highest window level to appear above fullscreen videos
-  mainWindow.setAlwaysOnTop(true, 'screen-saver');
+  mainWindow.setAlwaysOnTop(true, "screen-saver");
   mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
   const startUrl = isDev
-    ? 'http://localhost:8080'
-    : `file://${path.join(__dirname, '../dist/index.html')}`;
+    ? "http://localhost:8080"
+    : `file://${path.join(__dirname, "../dist/index.html")}`;
 
   mainWindow.loadURL(startUrl);
 
-  mainWindow.on('closed', () => (mainWindow = null));
+  mainWindow.on("closed", () => (mainWindow = null));
 
   // Open external links in browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
-    return { action: 'deny' };
+    return { action: "deny" };
   });
 
   if (isDev) {
@@ -55,30 +63,33 @@ function createWindow() {
 }
 
 function createTray() {
-  const iconPath = path.join(__dirname, isDev ? '../public/favicon.ico' : '../dist/favicon.ico');
+  const iconPath = path.join(
+    __dirname,
+    isDev ? "../public/favicon.ico" : "../dist/favicon.ico",
+  );
   tray = new Tray(iconPath);
 
   const contextMenu = Menu.buildFromTemplate([
-    { 
-      label: 'Show Overlay', 
+    {
+      label: "Show Overlay",
       click: () => {
         mainWindow?.show();
-        mainWindow?.setAlwaysOnTop(true, 'screen-saver');
-      }
+        mainWindow?.setAlwaysOnTop(true, "screen-saver");
+      },
     },
-    { type: 'separator' },
-    { label: 'Quit', click: () => app.quit() },
+    { type: "separator" },
+    { label: "Quit", click: () => app.quit() },
   ]);
 
-  tray.setToolTip('Quick Translate Pop');
+  tray.setToolTip("Quick Translate Pop");
   tray.setContextMenu(contextMenu);
 
-  tray.on('click', () => {
+  tray.on("click", () => {
     if (mainWindow?.isVisible()) {
       mainWindow.hide();
     } else {
       mainWindow?.show();
-      mainWindow?.setAlwaysOnTop(true, 'screen-saver');
+      mainWindow?.setAlwaysOnTop(true, "screen-saver");
     }
   });
 }
@@ -87,7 +98,7 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
 
-  ipcMain.on('overlay-set-idle', (_event, idle: boolean) => {
+  ipcMain.on("overlay-set-idle", (_event, idle: boolean) => {
     if (!mainWindow) return;
 
     // Cancel any pending hide when becoming active again
@@ -109,6 +120,7 @@ app.whenReady().then(() => {
       }
     } else {
       // Default to click-through unless the overlay is explicitly interactive.
+      mainWindow.setAlwaysOnTop(true, "screen-saver");
       if (isOverlayInteractive) {
         mainWindow.setIgnoreMouseEvents(false);
       } else {
@@ -117,10 +129,11 @@ app.whenReady().then(() => {
     }
   });
 
-  ipcMain.on('overlay-set-interactive', (_event, interactive: boolean) => {
+  ipcMain.on("overlay-set-interactive", (_event, interactive: boolean) => {
     if (!mainWindow) return;
     isOverlayInteractive = interactive;
     if (interactive) {
+      mainWindow.setAlwaysOnTop(true, "screen-saver");
       mainWindow.setIgnoreMouseEvents(false);
     } else {
       mainWindow.setIgnoreMouseEvents(true, { forward: true });
@@ -131,7 +144,7 @@ app.whenReady().then(() => {
   let isShiftDown = false;
   let isRecording = false;
 
-  uIOhook.on('keydown', (e) => {
+  uIOhook.on("keydown", (e) => {
     if (e.keycode === UiohookKey.Ctrl || e.keycode === UiohookKey.CtrlRight) {
       isCtrlDown = true;
     }
@@ -142,12 +155,12 @@ app.whenReady().then(() => {
     if (isCtrlDown && isShiftDown && !isRecording) {
       isRecording = true;
       mainWindow?.show();
-      mainWindow?.setAlwaysOnTop(true, 'screen-saver');
-      mainWindow?.webContents.send('start-recording');
+      mainWindow?.setAlwaysOnTop(true, "screen-saver");
+      mainWindow?.webContents.send("start-recording");
     }
   });
 
-  uIOhook.on('keyup', (e) => {
+  uIOhook.on("keyup", (e) => {
     if (e.keycode === UiohookKey.Ctrl || e.keycode === UiohookKey.CtrlRight) {
       isCtrlDown = false;
     }
@@ -157,20 +170,20 @@ app.whenReady().then(() => {
 
     if ((!isCtrlDown || !isShiftDown) && isRecording) {
       isRecording = false;
-      mainWindow?.webContents.send('stop-recording');
+      mainWindow?.webContents.send("stop-recording");
     }
   });
 
   uIOhook.start();
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
     app.quit();
   }
 });
 
-app.on('activate', () => {
+app.on("activate", () => {
   if (mainWindow === null) {
     createWindow();
   }
